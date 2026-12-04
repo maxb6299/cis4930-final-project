@@ -48,6 +48,37 @@ const countUniqueStudies = (records: TreatmentRecord[]) =>
   new Set(records.map((r) => (r.source_citation || r._id).trim().toLowerCase()))
     .size;
 
+const wrapText = (
+  selection: d3.Selection<d3.BaseType, unknown, SVGGElement, unknown>,
+  maxChars = 28,
+) => {
+  selection.each(function () {
+    const text = d3.select(this);
+    if (text.text().length <= maxChars) return;
+
+    const lines: string[] = [];
+    let current = "";
+    for (const w of text.text().split(" ")) {
+      if ((current + " " + w).trim().length > maxChars && current) {
+        lines.push(current);
+        current = w;
+      } else {
+        current = (current + " " + w).trim();
+      }
+    }
+    if (current) lines.push(current);
+
+    text.text(null);
+    lines.forEach((line, i) => {
+      text
+        .append("tspan")
+        .attr("x", -9)
+        .attr("dy", i === 0 ? `${0.32 - (lines.length - 1) * 0.55}em` : "1.1em")
+        .text(line);
+    });
+  });
+};
+
 export default function SecondaryBarChart({
   data,
   colorMap,
@@ -164,7 +195,7 @@ export default function SecondaryBarChart({
       );
 
       const width = 620;
-      const height = Math.max(470, items.length * 36 + 95);
+      const height = Math.max(470, items.length * 40 + 95);
       const margin = { top: 36, right: 48, bottom: 54, left: 215 };
       const innerW = width - margin.left - margin.right;
       const innerH = height - margin.top - margin.bottom;
@@ -235,7 +266,8 @@ export default function SecondaryBarChart({
         )
         .selectAll("text")
         .attr("fill", "#1e293b")
-        .attr("font-size", "10.5px");
+        .attr("font-size", "10.5px")
+        .call(wrapText);
 
       g.append("text")
         .attr("x", innerW / 2)
@@ -326,7 +358,7 @@ export default function SecondaryBarChart({
       });
 
       const width = 620;
-      const height = Math.max(470, sorted.length * 32 + 95);
+      const height = Math.max(470, sorted.length * 36 + 95);
       const margin = { top: 36, right: 48, bottom: 54, left: 215 };
       const innerW = width - margin.left - margin.right;
       const innerH = height - margin.top - margin.bottom;
@@ -389,7 +421,8 @@ export default function SecondaryBarChart({
         .call(d3.axisLeft(yScale).tickFormat(formatYLabel))
         .selectAll("text")
         .attr("fill", "#1e293b")
-        .attr("font-size", "10.5px");
+        .attr("font-size", "10.5px")
+        .call(wrapText);
 
       g.append("text")
         .attr("x", innerW / 2)
