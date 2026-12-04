@@ -41,6 +41,10 @@ export default function BubbleScatterPlot({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
+  const legendItems = [...summaries].sort((a, b) =>
+    a.treatment.localeCompare(b.treatment),
+  );
+
   useEffect(() => {
     if (!svgRef.current) return;
     const svg = d3.select(svgRef.current);
@@ -48,7 +52,7 @@ export default function BubbleScatterPlot({
 
     const width = 620;
     const height = 470;
-    const margin = { top: 36, right: 36, bottom: 54, left: 60 };
+    const margin = { top: 24, right: 36, bottom: 54, left: 60 };
     const innerW = width - margin.left - margin.right;
     const innerH = height - margin.top - margin.bottom;
 
@@ -358,7 +362,90 @@ export default function BubbleScatterPlot({
 
   return (
     <div className="chart-wrapper">
+      {legendItems.length > 0 && (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "6px 12px",
+            marginBottom: "8px",
+            padding: "6px 10px",
+            backgroundColor: "#f8fafc",
+            borderRadius: "6px",
+            border: "1px solid #e2e8f0",
+            fontSize: "11px",
+            color: "#334155",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "6px 12px",
+            }}
+          >
+            <span style={{ fontWeight: 600, color: "#475569" }}>
+              Modality Color:
+            </span>
+            {legendItems.map((item) => {
+              const isSelected = selectedTreatment === item.treatment;
+              const isDimmed =
+                activeTreatment !== null && activeTreatment !== item.treatment;
+              return (
+                <button
+                  key={item.treatment}
+                  type="button"
+                  onMouseEnter={() => onHoverTreatment(item.treatment)}
+                  onMouseLeave={() => onHoverTreatment(null)}
+                  onClick={() => onSelectTreatment(item.treatment)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    padding: "2px 6px",
+                    borderRadius: "4px",
+                    border: isSelected
+                      ? "1px solid #0f172a"
+                      : "1px solid transparent",
+                    backgroundColor: isSelected ? "#e2e8f0" : "transparent",
+                    fontWeight: isSelected ? 600 : 400,
+                    fontSize: "11px",
+                    color: "#334155",
+                    cursor: "pointer",
+                    opacity: isDimmed ? 0.35 : 1,
+                    transition: "opacity 0.15s ease",
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: "50%",
+                      backgroundColor: colorMap[item.treatment] || "#4e79a7",
+                      display: "inline-block",
+                    }}
+                  />
+                  <span>{item.treatment}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span style={{ fontSize: "10.5px", color: "#64748b" }}>
+            Bubble area = Sample size (N)
+            {showSpreadWhiskers
+              ? aggregation === "grouped"
+                ? " · Whiskers = Min–Max g"
+                : " · Whiskers = 95% CI"
+              : ""}
+          </span>
+        </div>
+      )}
+
       <svg ref={svgRef} className="responsive-svg" />
+
       {tooltip?.summary && (
         <div
           className="floating-tooltip"

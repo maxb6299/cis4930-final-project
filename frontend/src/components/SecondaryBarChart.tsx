@@ -92,6 +92,10 @@ export default function SecondaryBarChart({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
+  const visibleTreatments = Array.from(
+    new Set(data.map((d) => d.treatment)),
+  ).sort((a, b) => a.localeCompare(b));
+
   useEffect(() => {
     if (!svgRef.current) return;
     const svg = d3.select(svgRef.current);
@@ -195,8 +199,8 @@ export default function SecondaryBarChart({
       );
 
       const width = 620;
-      const height = Math.max(470, items.length * 40 + 95);
-      const margin = { top: 36, right: 48, bottom: 54, left: 215 };
+      const height = Math.max(470, items.length * 40 + 80);
+      const margin = { top: 16, right: 48, bottom: 54, left: 215 };
       const innerW = width - margin.left - margin.right;
       const innerH = height - margin.top - margin.bottom;
 
@@ -218,37 +222,6 @@ export default function SecondaryBarChart({
         .domain([0, maxTotalHours * 1.15])
         .nice()
         .range([0, innerW]);
-
-      // Legend
-      const legend = g.append("g").attr("transform", "translate(0, -22)");
-      legend
-        .append("rect")
-        .attr("width", 12)
-        .attr("height", 12)
-        .attr("rx", 2)
-        .attr("fill", "#1e293b");
-      legend
-        .append("text")
-        .attr("x", 17)
-        .attr("y", 10)
-        .attr("font-size", "11px")
-        .attr("fill", "#334155")
-        .text("Clinician Hours");
-
-      legend
-        .append("rect")
-        .attr("x", 118)
-        .attr("width", 12)
-        .attr("height", 12)
-        .attr("rx", 2)
-        .attr("fill", "#64748b");
-      legend
-        .append("text")
-        .attr("x", 135)
-        .attr("y", 10)
-        .attr("font-size", "11px")
-        .attr("fill", "#334155")
-        .text("Patient Hours (colored by modality)");
 
       g.append("g")
         .attr("transform", `translate(0,${innerH})`)
@@ -358,8 +331,8 @@ export default function SecondaryBarChart({
       });
 
       const width = 620;
-      const height = Math.max(470, sorted.length * 36 + 95);
-      const margin = { top: 36, right: 48, bottom: 54, left: 215 };
+      const height = Math.max(470, sorted.length * 36 + 80);
+      const margin = { top: 16, right: 48, bottom: 54, left: 215 };
       const innerW = width - margin.left - margin.right;
       const innerH = height - margin.top - margin.bottom;
 
@@ -498,7 +471,85 @@ export default function SecondaryBarChart({
 
   return (
     <div className="chart-wrapper">
+      {visibleTreatments.length > 0 && (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: "6px 12px",
+            marginBottom: "8px",
+            padding: "6px 10px",
+            backgroundColor: "#f8fafc",
+            borderRadius: "6px",
+            border: "1px solid #e2e8f0",
+            fontSize: "11px",
+            color: "#334155",
+          }}
+        >
+          {mode === "hours" && (
+            <>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  fontWeight: 600,
+                }}
+              >
+                <span
+                  style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: 2,
+                    backgroundColor: "#1e293b",
+                    display: "inline-block",
+                  }}
+                />
+                Clinician Hours
+              </span>
+              <span style={{ color: "#94a3b8", fontSize: "10.5px" }}>
+                | Patient Hours by Modality:
+              </span>
+            </>
+          )}
+          {mode === "forest" && (
+            <span style={{ fontWeight: 600, color: "#475569" }}>
+              Modality Color:
+            </span>
+          )}
+          {visibleTreatments.map((treatment) => {
+            const dimmed =
+              activeTreatment !== null && activeTreatment !== treatment;
+            return (
+              <span
+                key={treatment}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  opacity: dimmed ? 0.35 : 1,
+                  transition: "opacity 0.15s ease",
+                }}
+              >
+                <span
+                  style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: mode === "hours" ? 2 : "50%",
+                    backgroundColor: colorMap[treatment] || "#4e79a7",
+                    display: "inline-block",
+                  }}
+                />
+                <span>{treatment}</span>
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       <svg ref={svgRef} className="responsive-svg" />
+
       {tooltip && (
         <div
           className="floating-tooltip"
